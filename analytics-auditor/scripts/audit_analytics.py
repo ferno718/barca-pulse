@@ -105,8 +105,13 @@ def audit(root,plan_path=None,gtm_path=None):
   hs=events.get(ev,[])
   if not hs:findings.append(("P1",f"Planned event '{ev}' has no statically detected implementation."));continue
   expected=split_params(row.get("key_parameters",""));top=set().union(*(h["top"] for h in hs));nested=set().union(*(h["nested"] for h in hs))
-  missing=[k for k in expected if k not in top and k not in nested]
-  nested_only=[k for k in expected if k not in top and k in nested]
+  missing=[];nested_only=[]
+  for key in expected:
+   leaf=key.rsplit(".",1)[-1] if "." in key else key
+   if key in top:continue
+   if key.startswith("items[].") and leaf in nested:continue
+   if leaf in nested:nested_only.append(key)
+   else:missing.append(key)
   if missing:findings.append(("P1",f"Event '{ev}' missing planned parameter key(s): {', '.join(missing)}."))
   if nested_only:findings.append(("P2",f"Event '{ev}' parameter(s) only occur in nested objects/arrays: {', '.join(nested_only)}. Confirm intended schema."))
  if plan:
