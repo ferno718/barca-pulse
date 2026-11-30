@@ -1,0 +1,26 @@
+name: Analytics Auditor checks
+
+on:
+  pull_request:
+    paths:
+      - "analytics-auditor/**"
+      - "analytics_event_plan.csv"
+      - ".github/workflows/analytics-auditor.yml"
+  push:
+    branches: [main]
+    paths:
+      - "analytics-auditor/**"
+      - "analytics_event_plan.csv"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit tests
+        run: python -m unittest discover -s analytics-auditor/tests -v
+      - name: Audit Barca Pulse source
+        run: python analytics-auditor/scripts/audit_analytics.py --root . --event-plan analytics_event_plan.csv --out /tmp/barca-pulse-analytics-audit.md
