@@ -33,6 +33,22 @@ class AuditorTests(unittest.TestCase):
             self.assertTrue(any("missing planned parameter" in message for message in messages))
             self.assertTrue(any("absent from the event plan" in message for message in messages))
 
+
+    def test_explicit_items_array_parameter_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "shop.js").write_text(
+                'trackEvent("purchase", { currency: "EUR", value: 10, items: [{ item_name: "shirt", price: 10, quantity: 1 }] });'
+            )
+            plan = root / "plan.csv"
+            plan.write_text(
+                "event_name,key_parameters\\npurchase,currency;value;items[].item_name;items[].price;items[].quantity\\n",
+                encoding="utf-8",
+            )
+            messages = [message for _, message in audit(root, plan)["findings"]]
+            self.assertFalse(any("missing planned parameter" in message for message in messages))
+            self.assertFalse(any("nested objects/arrays" in message for message in messages))
+
     def test_gtm_export_inventory(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "container.json"
